@@ -39,100 +39,45 @@ Simulasikan (di laptop, memakai Docker Compose) sebuah arsitektur dengan **Load 
 
 ### 1. Bukti Distribusi Beban (Load Test Horizontal)
 
-Pengujian dilakukan menggunakan `load_test.py` dengan mengirimkan **300 request konkuren** menggunakan 30 worker threads ke Load Balancer Nginx (`http://localhost:8080/`)
+Pengujian dilakukan menggunakan `load_test.py` dengan 300 request dan 30 worker threads melalui Load Balancer Nginx
 
-Berdasarkan hasil pengujian, Nginx berhasil mendistribusikan request ke seluruh instance backend menggunakan metode *Round Robin*. Hal ini terlihat dari jumlah request yang diterima masing-masing instance dengan pembagian yang merata dan tidak ada request yang gagal
+| Skenario | Distribusi Request | Total Waktu | Rata-rata Latensi | Latensi Maksimum |
+| :--- | :--- | :---: | :---: | :---: |
+| **3 Instance** | app1: 100, app2: 100, app3: 100 | 6.41 detik | 535.80 ms | 4424.37 ms |
+| **4 Instance** | app1: 75, app2: 75, app3: 75, app4: 75 | 1.82 detik | 149.87 ms | 266.20 ms |
 
-| Skenario Horizontal | Jumlah Instance | Distribusi Request per Instance | Total Waktu Eksekusi | Rata-rata Latensi | Latensi Maksimum |
-| :--- | :---: | :--- | :---: | :---: | :---: |
-| **Baseline (3 Instance)** | 3 (`app1`–`app3`) | `app1`: 100 (33.3%)<br>`app2`: 100 (33.3%)<br>`app3`: 100 (33.3%) | 6.41 detik | 535.80 ms | 4424.37 ms |
-| **Scale-Up (4 Instance)** | 4 (`app1`–`app4`) | `app1`: 75 (25.0%)<br>`app2`: 75 (25.0%)<br>`app3`: 75 (25.0%)<br>`app4`: 75 (25.0%) | 1.82 detik | 149.87 ms | 266.20 ms |
+Hasil pengujian menunjukkan bahwa Nginx berhasil membagi request secara merata menggunakan metode *Round Robin*. Setelah ditambahkan menjadi 4 instance, waktu pengujian turun dari 6.41 detik menjadi 1.82 detik atau sekitar 71.6%
 
-Pada konfigurasi 3 instance, setiap backend menerima 100 request atau sekitar 33.3% dari total request. Setelah ditambahkan satu instance menjadi 4 backend, setiap instance menerima 75 request atau sekitar 25%
+### 2. Perbandingan Horizontal Scaling dan Vertical Scaling
 
-Hasil tersebut menunjukkan bahwa penambahan instance membuat beban kerja terbagi lebih merata sehingga tidak hanya bergantung pada tiga backend sebelumnya. Waktu penyelesaian pengujian juga turun dari 6.41 detik menjadi 1.82 detik atau sekitar 71.6%. Rata-rata latensi ikut turun dari 535.80 ms menjadi 149.87 ms
-
-Dengan demikian, penambahan instance memberikan peningkatan performa pada pengujian yang dilakukan, terutama karena request dapat diproses oleh lebih banyak backend secara bersamaan
-
----
-
-### 2. Perbandingan Horizontal Scaling vs Vertical Scaling
-
-Berikut merupakan perbandingan hasil pengujian antara Horizontal Scaling menggunakan beberapa instance dan Vertical Scaling menggunakan satu instance dengan resource lebih besar
-
-| Metrik Pengujian | Horizontal (3 Instance) | Horizontal (4 Instance) | Vertical (1 Instance Besar: `app-vertical`) |
+| Metrik | Horizontal 3 | Horizontal 4 | Vertical 1 |
 | :--- | :---: | :---: | :---: |
-| **Total Request / Gagal** | 300 / 0 | 300 / 0 | 300 / 0 |
-| **Total Waktu** | 6.41 detik | **1.82 detik** | 3.55 detik |
-| **Rata-rata Latensi** | 535.80 ms | **149.87 ms** | 298.55 ms |
-| **Latensi Maksimum** | 4424.37 ms | **266.20 ms** | 1615.41 ms |
-| **Distribusi Trafik** | Merata (33.3% per instance) | Merata (25.0% per instance) | Terpusat 100% pada satu instance |
+| Request Berhasil/Gagal | 300/0 | 300/0 | 300/0 |
+| Total Waktu | 6.41 detik | **1.82 detik** | 3.55 detik |
+| Rata-rata Latensi | 535.80 ms | **149.87 ms** | 298.55 ms |
+| Latensi Maksimum | 4424.37 ms | **266.20 ms** | 1615.41 ms |
 
-**Kesimpulan untuk Kasus Thundering Herd (TicketGo)**
+Berdasarkan hasil pengujian, Horizontal Scaling dengan 4 instance memiliki performa terbaik. Request dibagi ke beberapa backend sehingga dapat diproses secara paralel
 
-Berdasarkan hasil pengujian, Horizontal Scaling dengan 4 instance memberikan performa terbaik dibandingkan konfigurasi lainnya. Hal ini terlihat dari waktu penyelesaian yang lebih singkat serta rata-rata dan latensi maksimum yang lebih rendah
+Pada Vertical Scaling, seluruh request bergantung pada satu instance meskipun resource CPU dan RAM lebih besar. Jika instance tersebut mengalami gangguan, layanan juga berisiko berhenti. Sementara itu, Horizontal Scaling memiliki beberapa backend sehingga risiko kegagalan satu instance dapat dikurangi
 
-Ada beberapa alasan mengapa Horizontal Scaling lebih sesuai untuk menghadapi lonjakan trafik seperti pada kasus TicketGo
+Dengan demikian, Horizontal Scaling lebih sesuai untuk menghadapi lonjakan trafik seperti kasus TicketGo berdasarkan hasil simulasi ini
 
-1. **Pembagian Beban dan Performa**
+### 3. Keterbatasan Simulasi dan Auto-Scaling Cloud
 
-   Pada Vertical Scaling, seluruh 300 request ditangani oleh satu instance aplikasi. Meskipun aplikasi menggunakan `ThreadingHTTPServer` yang memungkinkan beberapa request diproses secara konkuren, seluruh beban tetap bergantung pada resource satu backend
+Simulasi Docker Compose masih memiliki beberapa keterbatasan, yaitu
 
-   Hal tersebut terlihat dari waktu penyelesaian 3.55 detik dan rata-rata latensi 298.55 ms. Sementara itu, Horizontal Scaling dengan 4 instance membagi request ke beberapa backend sehingga pemrosesan dapat berlangsung secara paralel. Hasilnya, waktu penyelesaian turun menjadi 1.82 detik dengan rata-rata latensi 149.87 ms
+- Penambahan instance masih dilakukan secara manual dengan mengubah `docker-compose.yml` dan `nginx.conf`
+- Konfigurasi Nginx masih statis sehingga perubahan jumlah instance perlu diperbarui secara manual
+- Pengujian hanya menggunakan 300 request di lingkungan lokal, sehingga belum menggambarkan kondisi 1 juta pengguna dalam 1 menit
 
-2. **Mengurangi Risiko Single Point of Failure**
+Agar proses tersebut berjalan otomatis seperti layanan cloud, dibutuhkan beberapa komponen
 
-   Pada Vertical Scaling, seluruh layanan bergantung pada satu instance aplikasi. Jika instance tersebut mengalami gangguan atau berhenti, layanan tidak memiliki backend lain untuk menangani request
+1. **Metric Collector:** Mengumpulkan metrik seperti penggunaan CPU, RAM, dan jumlah request menggunakan Prometheus atau AWS CloudWatch
+2. **Auto-Scaler:** Menambah atau mengurangi instance secara otomatis berdasarkan metrik yang telah ditentukan, misalnya menggunakan AWS Auto Scaling Group atau Kubernetes HPA
+3. **Health Check dan Service Discovery:** Memeriksa kondisi instance serta mendaftarkan atau mengeluarkan backend dari Load Balancer sesuai kondisinya
 
-   Sementara itu, pada Horizontal Scaling, masih terdapat instance lain yang dapat menangani request ketika salah satu backend mengalami gangguan, selama Load Balancer dikonfigurasi untuk menangani kegagalan backend dengan benar
-
-3. **Kemudahan Pengembangan Kapasitas**
-
-   Vertical Scaling memiliki keterbatasan karena peningkatan kapasitas bergantung pada kemampuan resource satu mesin, seperti CPU dan RAM. Jika kebutuhan meningkat, spesifikasi mesin harus ditingkatkan lagi
-
-   Berbeda dengan Horizontal Scaling yang memungkinkan penambahan instance sesuai kebutuhan. Dengan begitu, beban dapat dibagi ke lebih banyak backend ketika jumlah pengguna meningkat
-
-Berdasarkan hasil tersebut, Horizontal Scaling dengan 4 instance menjadi pilihan yang lebih baik pada simulasi ini karena mampu membagi beban secara merata dan menghasilkan waktu respons yang lebih rendah dibandingkan Vertical Scaling
-
----
-
-### 3. Keterbatasan Simulasi vs Auto-Scaling Cloud Nyata
-
-Simulasi menggunakan Docker Compose ini masih memiliki beberapa keterbatasan jika dibandingkan dengan layanan *auto-scaling* pada cloud sungguhan seperti AWS Auto Scaling Group atau Kubernetes HPA
-
-- **Penambahan Instance Secara Manual**
-
-  Dalam simulasi ini, penambahan kapasitas dari 3 menjadi 4 instance dilakukan secara manual dengan mengubah file `docker-compose.yml` dan `nginx.conf`, kemudian menjalankan ulang layanan
-
-  Pada layanan cloud sebenarnya, proses penambahan kapasitas atau *scale-out* dan pengurangan kapasitas atau *scale-in* dapat dilakukan secara otomatis berdasarkan kondisi beban sistem tanpa perlu campur tangan manusia
-
-- **Service Discovery Masih Statis**
-
-  Konfigurasi `upstream` pada Nginx masih ditulis secara langsung atau *hardcoded*. Artinya, ketika ada instance baru yang ditambahkan atau instance lama yang mati, konfigurasi Load Balancer perlu diperbarui agar dapat mengenali perubahan tersebut
-
-- **Skala Pengujian Masih Terbatas**
-
-  Pengujian hanya menggunakan 300 request dengan 30 worker threads pada lingkungan lokal menggunakan Docker Compose. Oleh karena itu, hasil eksperimen belum dapat menggambarkan kemampuan sistem dalam menangani 1 juta pengguna dalam 1 menit seperti skenario TicketGo
-
-  Pengujian ini lebih berfokus untuk membuktikan distribusi beban dan membandingkan performa antararsitektur dalam lingkungan simulasi
-
-**Komponen yang Dibutuhkan untuk Otomatisasi**
-
-Agar proses penambahan dan pengurangan instance dapat berjalan otomatis seperti pada layanan cloud, dibutuhkan beberapa komponen berikut
-
-1. **Metric Collector & Monitoring (Prometheus / AWS CloudWatch)**
-
-   Komponen ini bertugas mengumpulkan informasi kondisi sistem secara berkala, seperti penggunaan CPU, RAM, jumlah koneksi aktif, dan jumlah request per second (RPS). Data tersebut digunakan sebagai dasar untuk menentukan apakah kapasitas aplikasi perlu ditambah atau dikurangi
-
-2. **Auto-Scaler / Orchestrator (Kubernetes HPA / AWS Auto Scaling Group)**
-
-   Komponen ini bertugas mengambil keputusan berdasarkan metrik yang dikumpulkan. Sebagai contoh, ketika penggunaan CPU rata-rata melebihi 70% selama periode tertentu, sistem dapat secara otomatis menambahkan instance baru untuk membantu menangani beban
-
-3. **Health Check & Dynamic Service Discovery**
-
-   Komponen ini bertugas memeriksa kondisi setiap instance secara berkala melalui endpoint kesehatan seperti `/health`. Jika terdapat instance yang mengalami gangguan, Load Balancer dapat mengeluarkannya dari daftar backend aktif. Instance baru yang sudah siap juga perlu didaftarkan secara otomatis agar dapat menerima request
-
-Dengan adanya komponen tersebut, proses yang sebelumnya dilakukan secara manual dapat dikembangkan menjadi sistem otomatis yang mampu menyesuaikan kapasitas berdasarkan kebutuhan trafik. Hal ini penting untuk menghadapi lonjakan pengguna seperti yang terjadi pada TicketGo
+Dengan komponen tersebut, kapasitas aplikasi dapat menyesuaikan kebutuhan trafik secara otomatis tanpa harus menambah instance secara manual
 
 ## Struktur Submission
 
