@@ -33,8 +33,13 @@ Dapat menggabungkan Private Cloud untuk menyimpan dan memproses basis data inti 
 
   Alasan Pemilihan: Mengurangi beban operasional tim TI pemerintah untuk fitur pendukung standar, selama data pribadi warga tidak dikirim mentah ke layanan pihak ketiga tanpa izin/anonimisasi sesuai regulasi.
 
-## 3. Risiko spesifik dan mitigasinya
-- 
+## 3. Risiko dan Mitigasi
+
+- **Kebocoran Data Pribadi:** Penggunaan Public Cloud untuk API Gateway berisiko menyebabkan kebocoran data NIK, alamat, dan biometrik jika terjadi serangan atau kesalahan konfigurasi. Mitigasinya adalah menyimpan data sensitif di Private Cloud, menerapkan enkripsi, autentikasi berlapis, dan membatasi akses API.
+
+- **Ketidaksinkronan Data:** Keterlambatan replikasi antara Private Cloud dan Public Cloud dapat menyebabkan instansi menerima data kependudukan yang belum diperbarui. Mitigasinya adalah menjadikan Private Cloud sebagai sumber data utama serta menggunakan message queue dan versioning untuk mengatur pembaruan data.
+
+- **Gangguan Layanan Public Cloud:** Jika penyedia Public Cloud mengalami downtime, instansi dapat kesulitan mengakses layanan meskipun database inti masih berjalan. Mitigasinya adalah menyediakan sistem cadangan, monitoring, dan jalur akses alternatif agar layanan tetap tersedia.
 
 
 
