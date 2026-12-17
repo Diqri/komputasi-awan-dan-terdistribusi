@@ -33,8 +33,13 @@ Dapat menggabungkan Private Cloud untuk menyimpan dan memproses basis data inti 
 
   Alasan Pemilihan: Mengurangi beban operasional tim TI pemerintah untuk fitur pendukung standar, selama data pribadi warga tidak dikirim mentah ke layanan pihak ketiga tanpa izin/anonimisasi sesuai regulasi.
 
-## 3. Risiko spesifik dan mitigasinya
-- 
+## 3. Risiko dan Mitigasi
+
+- **Kebocoran Data Pribadi:** Penggunaan Public Cloud untuk API Gateway berisiko menyebabkan kebocoran data NIK, alamat, dan biometrik jika terjadi serangan atau kesalahan konfigurasi. Mitigasinya adalah menyimpan data sensitif di Private Cloud, menerapkan enkripsi, autentikasi berlapis, dan membatasi akses API.
+
+- **Ketidaksinkronan Data:** Keterlambatan replikasi antara Private Cloud dan Public Cloud dapat menyebabkan instansi menerima data kependudukan yang belum diperbarui. Mitigasinya adalah menjadikan Private Cloud sebagai sumber data utama serta menggunakan message queue dan versioning untuk mengatur pembaruan data.
+
+- **Gangguan Layanan Public Cloud:** Jika penyedia Public Cloud mengalami downtime, instansi dapat kesulitan mengakses layanan meskipun database inti masih berjalan. Mitigasinya adalah menyediakan sistem cadangan, monitoring, dan jalur akses alternatif agar layanan tetap tersedia.
 
 
 
@@ -50,3 +55,4 @@ Dapat menggabungkan Private Cloud untuk menyimpan dan memproses basis data inti 
 | Tanggal | Tool AI | Prompt yang diberikan | Ringkasan saran/ide AI | Bagaimana diolah jadi tulisan/kode sendiri |
 |---|---|---|---|---|
 | 02 Desember 2026 | Gemini AI | mengapa hybrid lebih cocok untuk sistem ini daripada yang lain | Hybrid Cloud memungkinkan negara mengunci data inti di tempat yang paling terkendali (Private) sekaligus menyerap lonjakan trafik secara elastis di lapisan terluar (Public)—sesuatu yang tidak bisa dicapai seimbang oleh model tunggal lainnya. | Dapat menggabungkan Private Cloud untuk menyimpan dan memproses basis data inti kependudukan serta biometrik, dengan Public Cloud (lapisan edge/komputasi elastis) untuk menangani lonjakan trafik API/gateway dari ribuan instansi. |
+| 02 Desember 2026 | ChatGPT | Apa saja risiko yang mungkin terjadi jika menggunakan Hybrid Cloud untuk sistem data kependudukan dan bagaimana cara mengatasinya? | Memberikan ide risiko berupa keamanan data, perbedaan data akibat keterlambatan sinkronisasi, dan gangguan ketersediaan layanan cloud publik beserta cara mengatasinya. | Mengembangkan ide tersebut menjadi pembahasan kebocoran data pribadi, ketidaksinkronan data antara Private Cloud dan Public Cloud, serta gangguan layanan Public Cloud dengan mitigasi yang disesuaikan dengan rancangan kelompok. |
